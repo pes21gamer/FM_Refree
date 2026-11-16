@@ -110,7 +110,11 @@
         <tbody id="eventRows"></tbody>
       </table>
       <p class="note" id="eventHint" style="margin:8px 0 0">
-        没有记录时这里为空——说明这段时间没有判罚事件（或者还没装上）。
+        没有记录时这里为空——说明这段时间没有判罚事件（或者还没装上）。<br>
+        「改判为」是我们写进去的值：<b>免判/清0</b> = 抹掉这次判罚，
+        <b>未改</b> = 这一轮没动（例如力度 1 遇到已有牌）。<br>
+        「标记」= 这条判罚后来怎么样了：<b>引擎已消费</b> = 引擎处理完把结构体清零了
+        （通常意味着牌/事件已经生成），<b>无变化</b> = 内存里原样留着。
       </p>
     </div>
   </div>
@@ -205,6 +209,29 @@ function renderEnv(env) {
 const CARD_NAME = {0: '无', 1: '黄', 2: '二黄', 3: '红', 4: '红(旧码)'};
 const cardText = (value) => (value == null ? '—' : (CARD_NAME[value] ?? String(value)));
 
+// 注入代码里的哨兵值：真的把牌抹成了 0（免判）。0 本身表示"这一轮没动"。
+// 两者混着显示会把「免判生效」写成「改判为 255」，看不出发生了什么。
+const APPLIED_SUPPRESSED = 255;
+
+function appliedText(value) {
+  if (value === APPLIED_SUPPRESSED) return '免判/清0';
+  if (!value) return '未改';
+  return cardText(value);
+}
+
+// 「标记」列说的是「这条判罚后来怎么了」：
+//   primary 是我们看到的原始牌值，now 是此刻内存里的值。
+//   变成 0 通常意味着引擎把这条判罚消费掉了（生成了牌/事件后清空结构体），
+//   这是好事，不是「被篡改」。措辞按这个来，别让人误判。
+function markText(item) {
+  if (item.applied === APPLIED_SUPPRESSED) return '免判已生效';
+  const before = item.primary ?? 0;
+  const after = item.now_primary ?? 0;
+  if (before === after) return before ? '无变化' : '未处理';
+  if (after === 0) return '引擎已消费';
+  return '被改写';
+}
+
 const shortPtr = (value) => (value ? '…' + Number(value).toString(16).padStart(6, '0').slice(-6) : '—');
 
 function renderEvents(status) {
@@ -218,9 +245,9 @@ function renderEvents(status) {
       <td style="padding:2px 6px">${item.type ?? 0}/${item.flag55 ?? 0}/${item.flag56 ?? 0}</td>
       <td style="padding:2px 6px">${cardText(item.primary)} / ${cardText(item.secondary)}</td>
       <td style="padding:2px 6px">${shortPtr(item.team_a)} / ${shortPtr(item.team_b)}</td>
-      <td style="padding:2px 6px">${changed ? cardText(item.applied) : '未改'}</td>
+      <td style="padding:2px 6px">${appliedText(item.applied ?? 0)}</td>
       <td style="padding:2px 6px">${cardText(item.now_primary)} / ${cardText(item.now_secondary)}</td>
-      <td style="padding:2px 6px">${item.primary === item.now_primary ? '一致' : '被游戏改写'}</td>
+      <td style="padding:2px 6px">${markText(item)}</td>
     </tr>`;
   }).join('');
 }
