@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>裁判针对某队 · FM27</title>
+<style>
+  :root{
+    --bg:#0f1216; --card:#171c22; --line:#252c35; --fg:#e6edf3; --muted:#8b98a5;
+    --green:#3fb950; --red:#f85149; --amber:#d29922; --blue:#58a6ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+       font:14px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  .wrap{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+  h1{font-size:20px;margin:0;font-weight:650}
+  .badge{padding:3px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line);
+         color:var(--muted);white-space:nowrap}
+  .badge.ok{color:var(--green);border-color:#1d4429}
+  .badge.bad{color:var(--red);border-color:#5a1e1e}
+  .note{color:var(--muted);font-size:13px;margin:8px 0 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+  .card h2{font-size:14px;margin:0 0 12px;color:var(--muted);font-weight:600;
+           text-transform:uppercase;letter-spacing:.06em}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  input[type=number]{width:150px;background:#0c1014;color:var(--fg);border:1px solid var(--line);
+        border-radius:8px;padding:9px 11px;font:inherit}
+  button{background:#21262d;color:var(--fg);border:1px solid var(--line);border-radius:8px;
+         padding:9px 16px;font:inherit;cursor:pointer}
+  button:hover{border-color:#3d4753}
+  button.primary{background:#1f6feb;border-color:#1f6feb;color:#fff;font-weight:600}
+  button.danger{border-color:#5a1e1e;color:var(--red)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:4px}
+  .lvl{border:1px solid var(--line);border-radius:10px;padding:12px 13px;cursor:pointer;background:#12171d}
+  .lvl.sel{border-color:var(--blue);background:#131c26}
+  .lvl b{display:block;margin-bottom:4px}
+  .lvl span{color:var(--muted);font-size:12.5px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px}
+  .stat{background:#12171d;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+  .stat span{color:var(--muted);font-size:12px}
+  #log{background:#0a0d11;border:1px solid var(--line);border-radius:10px;padding:12px;
+       height:190px;overflow:auto;font:12.5px/1.55 ui-monospace,Consolas,monospace;
+       white-space:pre-wrap;word-break:break-all}
+  .warn{border:1px solid #4a3a12;background:#1c1710;color:#e3c07b;border-radius:12px;
+        padding:14px 16px;font-size:13px}
+  .warn b{color:var(--amber)}
+  label.chk{display:inline-flex;gap:7px;align-items:center;color:var(--muted);font-size:13px}
+  .muted{color:var(--muted)}
+  .sideBtn{padding:6px 12px;font-size:13px}
+  .sideBtn.on{border-color:var(--blue);color:var(--blue);background:#131c26}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>裁判针对某队 · Football Manager 27</h1>
+    <span id="envBadge" class="badge">连接中…</span>
+  </header>
+  <p class="note" id="envNote">先开着 FM、读一个存档，进到一场比赛里再回来操作。
+    <button id="disarmBtn" style="display:none;margin-left:8px">解除占用</button>
+  </p>
+
+  <div class="card">
+    <h2>1 · 选一支要针对的球队</h2>
+    <div class="row">
+      <input id="uid" type="number" placeholder="球队 ID，例如 679" min="1">
+      <button id="lookupBtn">查一下</button>
+      <span id="teamInfo" class="muted"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2 · 选力度</h2>
+    <div class="levels" id="levels"></div>
+    <div class="row" style="margin-top:14px">
+      <button id="startBtn" class="primary">开始针对</button>
+      <button id="stopBtn" class="danger">停止并恢复</button>
+      <label class="chk"><input type="checkbox" id="diagChk">只读诊断（不改判罚，只观察事件）</label>
+    </div>
+    <div class="row" style="margin-top:10px;gap:8px">
+      <span class="muted" style="min-width:86px">犯规方取法</span>
+      <button class="sideBtn" data-side="0">A (r9)</button>
+      <button class="sideBtn" data-side="1">B (r14)</button>
+      <button class="sideBtn" data-side="2">自动</button>
+      <span class="muted" id="sideHint">真机上参与方 B 常为空，选 B 会一次都不生效。</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sCards">0</b><span>判罚事件（去重）</span></div>
+      <div class="stat"><b id="sPunished">0</b><span>加重判罚</span></div>
+      <div class="stat"><b id="sSuppressed">0</b><span>免判</span></div>
+      <div class="stat"><b id="sSide">A (r9)</b><span>犯规方取法</span></div>
+      <div class="stat"><b id="sObserved">0</b><span>判罚函数调用</span></div>
+      <div class="stat"><b id="sException">0</b><span>异常兜底</span></div>
+    </div>
+    <p class="note" id="lastAdj" style="margin-bottom:0">最近一次判罚字节：—</p>
+    <div class="card" style="background:#12171d;margin:14px 0 0;padding:12px">
+      <h2 style="margin-bottom:8px">最近判罚事件</h2>
+      <table id="events" style="width:100%;border-collapse:collapse;font:12.5px ui-monospace,Consolas,monospace">
+        <thead><tr class="muted" style="text-align:left">
+          <th style="font-weight:500;padding:2px 6px">类型</th>
+          <th style="font-weight:500;padding:2px 6px">原判罚</th>
+          <th style="font-weight:500;padding:2px 6px">球队 A / B</th>
+          <th style="font-weight:500;padding:2px 6px">改判为</th>
+          <th style="font-weight:500;padding:2px 6px">内存现值</th>
+          <th style="font-weight:500;padding:2px 6px">标记</th>
+        </tr></thead>
+        <tbody id="eventRows"></tbody>
+      </table>
+      <p class="note" id="eventHint" style="margin:8px 0 0">
+        没有记录时这里为空——说明这段时间没有判罚事件（或者还没装上）。
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>运行日志</h2>
+    <div id="log"></div>
+  </div>
+
+  <div class="warn">
+    <b>先说清楚：</b>只适合单机存档自娱。红牌、停赛会真的写进存档，想反悔只能读档；
+    联机/对战用就是作弊。判罚代码挂钩在游戏进程里，游戏一更新就可能失效，
+    失效时工具会直接拒绝安装而不是乱改。
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+// 默认「只给黄」：最温和、已经真机验证过。想试红牌就点第三张卡片，
+// 比赛跑到一半切也可以（/api/level 直接改注入代码里的力度表项）。
+let level = 1;
+// 是否已经挂上。挂上之后点力度卡片会即时生效，而不是等下次「开始针对」。
+let installed = false;
+
+function log(text) {
+  const box = $('log');
+  const stamp = new Date().toLocaleTimeString();
+  box.textContent += `[${stamp}] ${text}\n`;
+  const lines = box.textContent.split('\n');
+  if (lines.length > 120) box.textContent = lines.slice(lines.length - 120).join('\n');
+  box.scrollTop = box.scrollHeight;
+}
+
+async function api(path, body) {
+  const options = body === undefined
+    ? {}
+    : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)};
+  const response = await fetch(path, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  return data;
+}
+
+function renderLevels(levels) {
+  const box = $('levels');
+  box.innerHTML = '';
+  Object.entries(levels).forEach(([key, info]) => {
+    const item = document.createElement('div');
+    item.className = 'lvl' + (Number(key) === level ? ' sel' : '');
+    item.innerHTML = `<b>${info.title}</b><span>${info.desc}</span>`;
+    item.onclick = async () => {
+      level = Number(key);
+      renderLevels(levels);
+      if (!installed) {
+        log(`力度切到 ${level}（${info.title}），点「开始针对」后生效`);
+        return;
+      }
+      // 已经挂上了：直接改进注入代码里的力度表项，下一场犯规就按新的算。
+      try {
+        await api('/api/level', {level});
+        log(`力度即刻切到 ${level}（${info.title}）——下一场犯规就按新的判`);
+      } catch (error) {
+        log('切换力度失败：' + error.message);
+      }
+    };
+    box.appendChild(item);
+  });
+}
+
+function renderEnv(env) {
+  const badge = $('envBadge');
+  const note = $('envNote');
+  const disarm = $('disarmBtn');
+  if (disarm) disarm.style.display = 'none';
+  if (!env || !env.running) {
+    badge.className = 'badge bad';
+    badge.textContent = '没连上游戏';
+    note.textContent = (env && env.error) || '读不到游戏进程：先把 FM 打开。';
+    return;
+  }
+  const signature = env.signature || {};
+  badge.className = 'badge ' + (signature.ok ? 'ok' : 'bad');
+  badge.textContent = signature.ok
+    ? `已连接 ${env.game_name} · 判罚入口就绪`
+    : (signature.occupied ? `已连接 ${env.game_name} · 入口被占用` : `已连接 ${env.game_name} · 入口未就绪`);
+  note.textContent = signature.note || `PID ${env.pid}`;
+  if (signature.occupied && disarm) disarm.style.display = '';
+}
+
+// FM27 的编码是 0 / 1 / 3（引擎自己算牌的那段代码只会产出 1 或 3，
+// 消费端把 >=3 当红牌）。2 是"二黄/次判罚"那一档，不是黄牌。
+const CARD_NAME = {0: '无', 1: '黄', 2: '二黄', 3: '红', 4: '红(旧码)'};
+const cardText = (value) => (value == null ? '—' : (CARD_NAME[value] ?? String(value)));
+
+const shortPtr = (value) => (value ? '…' + Number(value).toString(16).padStart(6, '0').slice(-6) : '—');
+
+function renderEvents(status) {
+  const rows = $('eventRows');
+  const events = status.events || [];
+  if (!events.length) { rows.innerHTML = ''; return; }
+  rows.innerHTML = events.map((item) => {
+    const changed = (item.applied ?? 0) !== 0;
+    const color = changed ? 'color:var(--red)' : '';
+    return `<tr style="${color}">
+      <td style="padding:2px 6px">${item.type ?? 0}/${item.flag55 ?? 0}/${item.flag56 ?? 0}</td>
+      <td style="padding:2px 6px">${cardText(item.primary)} / ${cardText(item.secondary)}</td>
+      <td style="padding:2px 6px">${shortPtr(item.team_a)} / ${shortPtr(item.team_b)}</td>
+      <td style="padding:2px 6px">${changed ? cardText(item.applied) : '未改'}</td>
+      <td style="padding:2px 6px">${cardText(item.now_primary)} / ${cardText(item.now_secondary)}</td>
+      <td style="padding:2px 6px">${item.primary === item.now_primary ? '一致' : '被游戏改写'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderStatus(payload) {
+  const status = payload.status || {};
+  installed = !!status.installed;
+  if (installed && status.level) {
+    // 以注入表里的真值为准，免得界面选中的和实际生效的不一致
+    level = Number(status.level);
+  }
+  $('sCards').textContent = status.distinct_cards ?? 0;
+  $('sPunished').textContent = status.punished ?? 0;
+  $('sSuppressed').textContent = status.suppressed ?? 0;
+  $('sSide').textContent = status.side_name || (status.side ? 'B (r14)' : 'A (r9)');
+  document.querySelectorAll('.sideBtn').forEach((btn) => {
+    btn.classList.toggle('on', Number(btn.dataset.side) === Number(status.side));
+  });
+  $('sObserved').textContent = status.observed ?? 0;
+  $('sException').textContent = status.protected_exceptions ?? 0;
+  renderEvents(status);
+  $('lastAdj').textContent =
+    `最近一次：类型 ${status.event_type ?? 0}` +
+    `　主 ${cardText(status.last_primary)} / 次 ${cardText(status.last_secondary)}` +
+    `　·　本次写入 ${status.applied ? cardText(status.applied) : '未改'}` +
+    `　·　参与方 A ${status.participant_a || '—'} / B ${status.participant_b || '—'}` +
+    `　·　球队 A ${status.team_a || '—'} / B ${status.team_b || '—'}` +
+    `　·　目标 uid ${status.team_uid || '—'}` +
+    `　·　原始带牌调用 ${status.cards ?? 0}`;
+}
+
+async function refresh() {
+  let payload;
+  try {
+    payload = await api('/api/status');
+  } catch (error) {
+    log('状态刷新失败：' + error.message);
+    return;
+  }
+  // 渲染出错只影响渲染，不能连带把状态轮询也带崩——
+  // 否则计数会永远停在 0，让人误以为「没抓到判罚事件」。
+  try { renderStatus(payload); } catch (error) { log('状态渲染失败：' + error.message); }
+  try { renderEnv(payload.environment); } catch (error) { log('环境渲染失败：' + error.message); }
+  try { if (payload.levels) renderLevels(payload.levels); } catch (error) { /* 忽略 */ }
+}
+
+$('lookupBtn').onclick = async () => {
+  try {
+    const info = await api('/api/lookup', {uid: Number($('uid').value)});
+    $('teamInfo').textContent = `${info.name}${info.club_name ? ' · ' + info.club_name : ''}`;
+    log(`查到球队 ${info.uid}：${info.name}（${info.team_address}）`);
+  } catch (error) {
+    $('teamInfo').textContent = '';
+    log('查询失败：' + error.message);
+  }
+};
+
+$('uid').onkeydown = (event) => { if (event.key === 'Enter') $('lookupBtn').click(); };
+
+$('startBtn').onclick = async () => {
+  $('startBtn').disabled = true;
+  try {
+    const result = await api('/api/start', {
+      uid: Number($('uid').value),
+      level: level,
+      diagnose: $('diagChk').checked,
+    });
+    const team = result.team || {};
+    const squad = result.squad_size;
+    log(`已针对 ${team.name}（力度 ${level}）` +
+        (squad ? `，按人认队 ${squad} 名球员` : '') +
+        ($('diagChk').checked ? '，只读诊断模式' : ''));
+    if (result.status && result.status.error) log('提示：' + result.status.error);
+  } catch (error) {
+    log('启动失败：' + error.message);
+  } finally {
+    $('startBtn').disabled = false;
+  }
+};
+
+$('stopBtn').onclick = async () => {
+  try {
+    await api('/api/stop', {});
+    log('已停止，判罚代码已恢复原样。');
+  } catch (error) {
+    log('停止失败：' + error.message);
+  }
+};
+
+document.querySelectorAll('.sideBtn').forEach((btn) => {
+  btn.onclick = async () => {
+    try {
+      await api('/api/side', {side: Number(btn.dataset.side)});
+      log(`犯规方取法切到 ${btn.textContent}（比赛中间也能切，下一场犯规就按新的算）`);
+      refresh();
+    } catch (error) {
+      log('切换失败：' + error.message);
+    }
+  };
+});
+
+const disarmButton = $('disarmBtn');
+if (disarmButton) {
+  disarmButton.onclick = async () => {
+    try {
+      const result = await api('/api/disarm', {});
+      log(result.reason || (result.found ? '已清理残留' : '没有需要清理的东西'));
+      refresh();
+    } catch (error) {
+      log('解除占用失败：' + error.message);
+    }
+  };
+}
+
+refresh();
+setInterval(refresh, 1000);
+</script>
+</body>
+</html>

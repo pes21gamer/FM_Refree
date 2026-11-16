@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+build/
+dist.build/
+*.spec
+data/
+# 内存快照 + IL2CPP dump，实测 42 GB，绝不能进仓库。
+# 需要时按 README 里的流程重新生成。
+logs/
+_exe_smoke*/
+build.log
