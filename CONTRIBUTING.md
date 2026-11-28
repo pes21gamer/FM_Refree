@@ -38,11 +38,16 @@ git clone https://github.com/pes21gamer/FM_Refree.git
 
 ## 改代码
 
+三件套回归测试（无需开游戏）：
+
 ```bat
 python tests\test_asm.py              汇编器逐字对照 capstone
 python tests\test_hook_semantics.py   在本进程真跑注入代码（不需要开游戏）
 python tests\verify_codegen.py        机器码语义断言 + 特征码唯一性
 ```
+
+GitHub Actions 的配置在 `docs/ci/github-actions-tests.yml`，想开 CI 就把它复制回
+`.github/workflows/tests.yml`（需要带 `workflow` 权限的 token 才能推上去）。
 
 三个都必须绿。改注入代码尤其注意：
 

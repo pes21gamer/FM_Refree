@@ -1,0 +1,42 @@
+# GitHub Actions 配置（离线三件套回归测试）。
+#
+# 为什么放在 docs/ci 而不是 .github/workflows：
+# 推送工作流文件需要 PAT 带 `workflow` 权限，本项目的发布用 token 只有 `repo`，
+# 所以先把它放在这里。要启用 CI：
+#
+#   mkdir -p .github/workflows
+#   cp docs/ci/github-actions-tests.yml .github/workflows/tests.yml
+#   git add .github/workflows/tests.yml && git commit -m "启用 CI" && git push
+#
+# 用带 workflow 权限的 token 推一次即可，之后这个文件就不再被拦。
+
+name: tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  offline-tests:
+    # 注入代码在本进程里真的执行（VirtualAlloc + 直接 call），所以必须是 Windows。
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dev dependencies
+        run: python -m pip install --upgrade pip capstone
+
+      - name: Assembler unit tests
+        run: python tests/test_asm.py
+
+      - name: Codegen self-check
+        run: python tests/verify_codegen.py
+
+      - name: Injected-code semantics
+        run: python tests/test_hook_semantics.py
