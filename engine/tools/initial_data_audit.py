@@ -1184,10 +1184,62 @@ def process_selection_status(*, include_internal: bool = False) -> dict[str, Any
     return result
 
 
+def _unknown_version_hint() -> str:
+    """fm.exe 在跑、但哈希不在支持列表里时，给一句能直接照做的说明。
+
+    直接抛 "supported fm.exe is not running" 会让人以为游戏没开，
+    实际是版本更新了。这里顺手把判罚特征码的命中情况带上：
+    命中 = 只剩少数 RVA 要重新对齐；没命中 = 判罚代码本身改了。
+    """
+    try:
+        candidates = [
+            item for item in find_processes("fm")
+            if item.name.casefold() == "fm.exe" and item.thread_count > 0
+        ]
+    except Exception:  # noqa: BLE001
+        return ""
+    if not candidates:
+        return ""
+    item = candidates[0]
+    try:
+        from tools.game_layout import executable_hash
+        digest = executable_hash(item.path or "").upper()
+    except Exception:  # noqa: BLE001
+        digest = "?"
+    hint = (
+        f"fm.exe 正在运行（pid {item.pid}），但版本不在支持列表里"
+        f"（sha256={digest}）。这通常意味着游戏更新了，"
+        "请按 docs/版本记录.md 的「游戏更新后怎么重新对齐」重跑一遍 RVA。"
+    )
+    try:
+        from referee_layout import LAYOUTS as _REFEREE_LAYOUTS, find_entry
+        from fm_collector.win32 import find_module, read_process_memory
+
+        with open_process(int(item.pid)) as process:
+            module = find_module(process, "game_plugin.dll")
+            image = (
+                read_process_memory(process, module.base_address, module.size)
+                if module else None
+            )
+        if image:
+            hits = []
+            for key, referee in _REFEREE_LAYOUTS.items():
+                offset, count = find_entry(image, referee)
+                if offset >= 0:
+                    hits.append(f"{key}@0x{offset + referee.entry_shift:X}")
+            hint += (
+                f" 判罚特征码命中：{', '.join(hits)}（结构体偏移可沿用，只需重查 vtable RVA）"
+                if hits else " 判罚特征码 0 命中（判罚代码本身改了，需要重新逆向）"
+            )
+    except Exception:  # noqa: BLE001
+        pass
+    return hint
+
+
 def select_process() -> tuple[int, str]:
     available = running_supported_processes()
     if not available:
-        raise RuntimeError("supported fm.exe is not running")
+        raise RuntimeError(_unknown_version_hint() or "supported fm.exe is not running")
     with _PROCESS_SELECTION_LOCK:
         selected_key = _PREFERRED_LAYOUT_KEY
         selected_pid = _PREFERRED_PROCESS_PID
