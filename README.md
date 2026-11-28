@@ -261,3 +261,31 @@ Football Manager 及相关商标归 Sports Interactive / SEGA 所有。
 
 - **Kasnm1 / FMODD** —— 判罚 hook 的思路、读内存引擎、FM24/FM26 的布局标定都来自那里。
 - capstone / PyInstaller / pefile 的作者与维护者。
+
+---
+
+## English
+
+A small Windows tool that makes the referee **target one specific team** during a
+single Football Manager 27 match.
+
+It hot-patches the "what card does this foul get" routine in `game_plugin.dll`
+through a code cave, rewrites the card value **and** the event type, and restores
+the original bytes byte-for-byte when you stop. Three intensities: yellow at
+minimum, red on a second card, or straight red. Fouls committed against the
+target team are erased.
+
+The injected code never dereferences a pointer: it compares the participant's
+`person` pointer against a set of the target squad's `person` pointers, which is
+resolved by a Python thread outside the game thread. A stale temporary object
+therefore cannot crash FM.
+
+- Getting started: download the exe from **Releases**, load a save, **enter a
+  match**, then run it and pick a team ID.
+- Single-player only. Using it online is cheating.
+- **Licensing:** the original code of this project is MIT. The `engine/`
+  directory is third-party material from
+  [Kasnm1/football-manager-ODD](https://github.com/Kasnm1/football-manager-ODD)
+  and is **not** MIT — see [NOTICE.md](NOTICE.md).
+- Reverse-engineering notes (Chinese): [docs/逆向笔记.md](docs/逆向笔记.md).
+
