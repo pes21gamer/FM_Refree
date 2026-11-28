@@ -5,6 +5,19 @@
 
 ---
 
+## 仓库位置
+
+| 站点 | 地址 | 用途 |
+|---|---|---|
+| GitHub | <https://github.com/pes21gamer/FM_Refree> | 主仓库，Issue / PR 走这里 |
+| Gitee | <https://gitee.com/pes21gamer/FM_Refree> | 国内镜像，内容同步，也可在此提 Issue |
+
+```bat
+git clone https://github.com/pes21gamer/FM_Refree.git
+```
+
+---
+
 ## 报问题请带上
 
 1. **工具版本**（`裁判针对FM27.exe` 的文件时间，或 `git describe`）

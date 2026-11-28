@@ -1,5 +1,10 @@
 # 裁判针对某队 · Football Manager 27
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%20x64-lightgrey.svg)](#兼容性)
+[![Release](https://img.shields.io/github/v/release/pes21gamer/FM_Refree?label=release)](https://github.com/pes21gamer/FM_Refree/releases)
+[![Gitee](https://img.shields.io/badge/Gitee-%E9%95%9C%E5%83%8F-c71d23.svg)](https://gitee.com/pes21gamer/FM_Refree)
+
 让裁判在一场比赛里**专门盯住你指定的那支球队**。
 
 判罚逻辑用热补丁（code cave + hook）实现，只活在这场比赛的进程里：点「停止并恢复」或关掉程序，原始代码逐字节还回去。
@@ -44,9 +49,15 @@
 
 ### 方式 A：直接下 exe（推荐，不用装 Python）
 
-到本仓库的 **Releases** 页面下载 `裁判针对FM27.exe`（单文件，约 11 MB）。
+到 **Releases** 页面下载最新版的 `FM_Refree_vX.Y_win64.exe`（单文件，约 11 MB）：
 
-- 免安装，放到任何目录都能跑；
+| 站点 | 下载页 |
+|---|---|
+| GitHub | <https://github.com/pes21gamer/FM_Refree/releases/latest> |
+| Gitee（国内通常更快） | <https://gitee.com/pes21gamer/FM_Refree/releases> |
+
+- 免安装，放到任何目录都能跑，不联网、不写注册表；
+- 文件名只是个壳，下载后改成 `裁判针对FM27.exe` 或者随便什么名字都不影响运行；
 - 只支持 **Windows**；
 - 第一次运行如果被 SmartScreen 拦，点「更多信息 → 仍要运行」——
   它是个未签名的自解压程序，没有数字签名。
@@ -280,8 +291,10 @@ The injected code never dereferences a pointer: it compares the participant's
 resolved by a Python thread outside the game thread. A stale temporary object
 therefore cannot crash FM.
 
-- Getting started: download the exe from **Releases**, load a save, **enter a
-  match**, then run it and pick a team ID.
+- Getting started: download the exe from
+  [Releases](https://github.com/pes21gamer/FM_Refree/releases), load a save,
+  **enter a match**, then run it and pick a team ID. Mirror:
+  [Gitee](https://gitee.com/pes21gamer/FM_Refree).
 - Single-player only. Using it online is cheating.
 - **Licensing:** the original code of this project is MIT. The `engine/`
   directory is third-party material from
