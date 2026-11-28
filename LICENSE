@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 referee-lab contributors
+Copyright (c) 2026 FM_Refree contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -20,17 +20,32 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
----
+================================================================================
+适用范围 / Scope
+================================================================================
 
-注意 / Note:
+上面这份 MIT 只覆盖**本项目原创的代码**，也就是仓库里除 `engine/` 之外的
+Python / HTML / 批处理文件，包括：
 
-The MIT license above applies only to the original code of this project
-(the hook decision logic in referee_target_hook.py, referee_lab.py,
-referee_disarm.py, disarm_entry.py, web_ui.py, web_page.html, build_exe.py,
-launcher_exe.py and tests/).
+    fmref_core.py             referee_layout.py
+    referee_squad.py          referee_target_hook.py
+    referee_lab.py            web_ui.py
+    web_page.html             launcher_exe.py
+    build_exe.py              tests/
+    docs/                     README.md / NOTICE.md / CHANGELOG.md
 
-The `engine/` directory is third-party material copied from
-Kasnm1/football-manager-ODD (snapshot cd0b7fb, V2.7.0beta), including
-`engine/tools/`, `engine/fm_collector/` and the bundled native DLLs.
-Those files remain under their original authors' terms and are NOT
-relicensed by this repository. See NOTICE.md.
+**不包括** `engine/` 目录（含 `engine/tools/`、`engine/fm_collector/`、
+`engine/fmodd_native_core.dll`）。那是第三方代码，权利属于其原作者，
+本仓库不因收录而对它重新授权，也不把它纳入上面的 MIT。
+
+`dist/` 里预编译的 exe 是把本项目代码与 `engine/` 一起打包的产物，
+所以它**同时受两者约束**：本项目部分按 MIT，`engine/` 部分按上游条款。
+
+详见 [NOTICE.md](NOTICE.md)。
+
+--------------------------------------------------------------------------------
+The MIT grant above covers only the original code of this project, i.e. every
+Python / HTML / batch file in this repository **except** the `engine/`
+directory. `engine/` is third-party material, remains under its original
+authors' terms, and is NOT relicensed here. Prebuilt executables under `dist/`
+bundle both parts and are therefore subject to both sets of terms.

@@ -1,0 +1,4 @@
+# 开发/测试用依赖（运行 exe 或 web_ui.py 都不需要这些，纯标准库即可）
+capstone>=5.0        # tests/ 里反汇编核对机器码
+pyinstaller>=6.0     # build_exe.py 打包
+pefile>=2023.2.7     # 个别逆向脚本读 PE 头
