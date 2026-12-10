@@ -30,6 +30,13 @@ python tests\verify_codegen.py
 | `verify_restore.py` | 只验证「卸干净」这件事 |
 | `live_smoke.py` | 走正式代码路径装 → 观测 → 卸 |
 | `live_diagnostic.py` | 只读诊断，不改任何判罚 |
+| `inject_smoke.py` | 一条命令跑完「装 → 切力度 → 卸」，并核对入口字节装前/装后/卸后 |
+
+## 换游戏版本时用
+
+| 文件 | 作用 |
+|---|---|
+| `vtable_rescan.py` | 反查 `team / national_team / club / competition / nation` 五个 vtable RVA 与当前日期全局，直接打印可粘贴的 `*_vtable_rva=` 行 |
 
 ## 只读验证（需要游戏，但不改内存）
 

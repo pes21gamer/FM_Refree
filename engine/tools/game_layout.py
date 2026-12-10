@@ -581,17 +581,22 @@ FM26_LAYOUT = GameLayout(
 # offsets.  Fields that are only meaningful to FMODD's wider feature set
 # (player/scouting offsets and so on) are still inherited from FM26 and must
 # not be trusted for FM27.
-#: 2026-11-27 Steam 补丁后的 fm.exe（当前版本）
-FM27_EXE_SHA256 = "F8A46C63CDAAB5710A6520094C93E0766998A9DBB07161BE7923B6AC13E09FE6"
+#: 2026-12 补丁后的 fm.exe（当前版本）
+FM27_EXE_SHA256 = "0F9E23144B3F79D28641A21090781C80960F9921E078ECC466850778A00C4547"
+#: v1.1（2026-11-28）适配的那版 fm.exe，留作回滚
+FM27_EXE_SHA256_20261127 = (
+    "F8A46C63CDAAB5710A6520094C93E0766998A9DBB07161BE7923B6AC13E09FE6"
+)
 #: v1.0（2026-11-16）适配的那版 fm.exe，留作回滚
 FM27_EXE_SHA256_20261116 = (
     "CD7F184064FDD6C031F766658F85116B3E7DA91CFA7C67F55011AAACBD7AB1C8"
 )
 
-# 2026-11-27 补丁后 game_plugin.dll 由 408,920,064 变成 407,478,272 字节，
-# 模块内部整体重排（判罚入口 0x6879A3E → 0x6773FAE，前移约 1 MB），
-# 全部 RVA 都要重新对齐。下面的值是用「数据库表里最多数的 vtable」反查出来的：
-#   team 表 79954 项 → 59498 个 0x4E42F38；club/competition/nation 表同法。
+# 2026-12 补丁后 game_plugin.dll 从 407,478,272 变成约 402 MB，模块内部再次重排
+# （判罚特征码起点 0x679A15C，比上一版后移 0x5A1A0 附近），vtable RVA 全部要重查。
+# 下面的值同样是「数据库表里最多数的 vtable」反查出来的
+# （tests/vtable_rescan.py，可复跑）：
+#   team 表 79954 项 → 76368 个 0x4E9D6B8；club/competition/nation 表同法。
 # 判罚结构体偏移（+0x240/+0x260/+0x261/+0x262）**没有变**，
 # 特征码仍然唯一命中，所以 referee_layout.FM27 不需要改。
 FM27_LAYOUT = replace(
@@ -606,17 +611,33 @@ FM27_LAYOUT = replace(
         0x48, 0x83, 0xC7, 0x28, 0x4C, 0x8B, 0x0D,
         None, None, None, None,
     ),
-    database_root_probe_rva=0x2FC6CAA,
+    database_root_probe_rva=0x305D06A,
     database_root_rel32_offset=7,
     database_root_instruction_size=11,
+    team_vtable_rva=0x4E9D6B8,
+    national_team_vtable_rva=0x4EA87B8,
+    nation_vtable_rva=0x4E9BE88,
+    club_vtable_rva=0x4E96948,
+    competition_vtable_rva=0x4E9C308,
+    # 这一版没重查日期全局（裁判流程不读它，只影响引擎里与日期相关的功能）。
+    # 保留上一版的值，避免置 None 让别的懒加载路径直接抛错。
+    game_date_rva=0x57CA3B8,
+    # 新版本这个 vtable 还没反查到。宁可留空（只影响国家队名的规范化，
+    # 会退回内置名字表）也不要留着 FM26 的旧值去误校验。
+    nationality_vtable_rva=None,
+)
+
+#: v1.1 那版游戏（2026-11-27 补丁）的 RVA，只在 fm.exe 哈希仍是该值时生效。
+FM27_20261127_LAYOUT = replace(
+    FM27_LAYOUT,
+    executable_sha256=FM27_EXE_SHA256_20261127,
+    database_root_probe_rva=0x2FC6CAA,
     team_vtable_rva=0x4E42F38,
     national_team_vtable_rva=0x4F23188,
     nation_vtable_rva=0x4E41708,
     club_vtable_rva=0x4E3C1C8,
     competition_vtable_rva=0x4E41B88,
     game_date_rva=0x57CA3B8,
-    # 新版本这个 vtable 还没反查到。宁可留空（只影响国家队名的规范化，
-    # 会退回内置名字表）也不要留着 FM26 的旧值去误校验。
     nationality_vtable_rva=None,
 )
 
@@ -1236,7 +1257,8 @@ FM26_XGP_TEMPLATE = replace(
 
 
 SUPPORTED_LAYOUTS = (
-    FM27_LAYOUT, FM27_LEGACY_LAYOUT, FM26_LAYOUT, FM24_LAYOUT, FM24_240_LAYOUT,
+    FM27_LAYOUT, FM27_20261127_LAYOUT, FM27_LEGACY_LAYOUT,
+    FM26_LAYOUT, FM24_LAYOUT, FM24_240_LAYOUT,
     FM24_241_LAYOUT, FM24_EPIC_LAYOUT,
 )
 LAYOUT_BY_HASH = {layout.executable_sha256: layout for layout in SUPPORTED_LAYOUTS}

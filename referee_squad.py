@@ -97,14 +97,23 @@ def squad_persons(reader, team_address: int) -> list[int]:
 
 
 def describe(reader, team_address: int, limit: int = 8) -> dict[str, Any]:
-    """给命令行/界面用的一小段摘要（只读）。"""
+    """给命令行/界面用的一小段摘要（只读）。
+
+    有些球员（青训、随机生成）的 ``person + 0x40`` 全名字段就是空的，
+    这时回退成 ``uid 6800``，别让一屏 ``?`` 看起来像解析失败。
+    """
     persons = squad_persons(reader, team_address)
     names: list[str] = []
     name_reader = getattr(reader, "fm_string_at", None)
-    if callable(name_reader):
-        for person in persons[:limit]:
+    for person in persons[:limit]:
+        label = ""
+        if callable(name_reader):
             try:
-                names.append(str(name_reader(person + 0x40) or "?"))
+                label = str(name_reader(person + 0x40) or "")
             except Exception:  # noqa: BLE001
-                names.append("?")
+                label = ""
+        if not label:
+            uid = reader.u32(person + 0x08) if hasattr(reader, "u32") else None
+            label = f"uid {uid}（无全名）" if uid else "（读不到姓名）"
+        names.append(label)
     return {"count": len(persons), "persons": persons, "names": names}

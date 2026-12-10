@@ -1226,7 +1226,9 @@ def _unknown_version_hint() -> str:
             for key, referee in _REFEREE_LAYOUTS.items():
                 offset, count = find_entry(image, referee)
                 if offset >= 0:
-                    hits.append(f"{key}@0x{offset + referee.entry_shift:X}")
+                    # offset 本身就是入口（patch 点）。以前又加了 entry_shift，
+                    # 报出来的 RVA 比真实入口大 0xE，照着抄会写错位置。
+                    hits.append(f"{key}@0x{offset:X}")
             hint += (
                 f" 判罚特征码命中：{', '.join(hits)}（结构体偏移可沿用，只需重查 vtable RVA）"
                 if hits else " 判罚特征码 0 命中（判罚代码本身改了，需要重新逆向）"
